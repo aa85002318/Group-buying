@@ -15,6 +15,7 @@ import {
   isAllowedProductImageType,
 } from "@/lib/products/product-images";
 import { cn } from "@/lib/utils";
+import { readUploadResponse, uploadSizeError } from "@/lib/admin/upload-client";
 
 type Props = {
   productId?: string | null;
@@ -37,7 +38,7 @@ async function uploadProductImage(
   formData.append("bucket", "product-images");
   formData.append("folder", folder);
   const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-  const data = await res.json().catch(() => ({}));
+  const data = await readUploadResponse(res);
   if (!res.ok || !data.url) {
     return { error: data.error || "上傳失敗" };
   }
@@ -51,7 +52,8 @@ function validateFile(file: File, maxBytes: number): string | null {
   if (file.size > maxBytes) {
     return `檔案不可超過 ${Math.round(maxBytes / (1024 * 1024))}MB`;
   }
-  return null;
+  // 不論呼叫端設定多大，都不能超過平台的請求上限，否則會變成看不懂的 413。
+  return uploadSizeError(file);
 }
 
 export function ProductImageManager({

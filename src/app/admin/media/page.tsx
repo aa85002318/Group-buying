@@ -13,6 +13,7 @@ import {
   type MediaAsset,
 } from "@/lib/admin/media-library";
 import { cn } from "@/lib/utils";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 
 export default function AdminMediaLibraryPage() {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -63,7 +64,7 @@ export default function AdminMediaLibraryPage() {
       form.append("folder", folder === "all" ? "cms/general" : folder);
       form.append("register_library", "1");
       const res = await fetch("/api/admin/upload", { method: "POST", body: form });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
       if (!res.ok) throw new Error(data.error ?? "上傳失敗");
       setMessage("已上傳並加入素材庫");
       await load();

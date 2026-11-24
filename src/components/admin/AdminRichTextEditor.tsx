@@ -14,6 +14,7 @@ import { BRAND_FONT_OPTIONS, getBrandFont, type BrandFontId } from "@/lib/brandi
 import { fontFamilyForInlineStyle } from "@/lib/branding/fonts";
 import { loadBrandFonts } from "@/components/branding/loadBrandFonts";
 import { cleanRichTextHtml } from "@/lib/cms/safeHtml";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 
 const SIZES = [
   { label: "12", value: "12px" },
@@ -354,7 +355,7 @@ export function AdminRichTextEditor({
       fd.append("bucket", "product-images");
       fd.append("folder", "articles/inline");
       const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
       if (!res.ok || !data.url) throw new Error(data.error ?? "上傳失敗");
       restoreSelection();
       document.execCommand(

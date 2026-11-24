@@ -13,7 +13,12 @@ import {
   parseMediaScope,
 } from "@/lib/recipes/recipe-media-upload-server";
 
-const IMAGE_MAX_SIZE = 5 * 1024 * 1024;
+/**
+ * 4MB，不是 5MB：Vercel 的請求上限約 4.5MB，所以 4.5~5MB 的圖片根本到不了
+ * 這裡就被平台以純文字 413 擋掉，使用者只會看到解析失敗的錯誤。
+ * 上限訂在平台之下，錯誤訊息才由我們自己給。
+ */
+const IMAGE_MAX_SIZE = 4 * 1024 * 1024;
 const ALLOWED_BUCKETS = ["product-images", "recipe-media", "cms-assets"] as const;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 

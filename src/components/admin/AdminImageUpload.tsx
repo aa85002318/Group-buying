@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, ImagePlus, Link2, Trash2, Upload } from "luc
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { readUploadResponse, uploadSizeError } from "@/lib/admin/upload-client";
 
 interface AdminImageUploadProps {
   images: string[];
@@ -48,13 +49,19 @@ export function AdminImageUpload({
         setError(`單張上限 ${Math.round(maxFileBytes / (1024 * 1024))}MB`);
         return;
       }
+      // 不論呼叫端設定多大，都不能超過平台的請求上限，否則會變成看不懂的 413。
+      const platformError = uploadSizeError(file);
+      if (platformError) {
+        setError(platformError);
+        return;
+      }
       const formData = new FormData();
       formData.append("file", file);
       formData.append("bucket", bucket);
       formData.append("folder", uploadFolder);
 
       const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
 
       if (!res.ok) {
         if (data.fallback) {
