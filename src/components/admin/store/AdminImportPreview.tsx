@@ -8,6 +8,7 @@ import {
   type StoreExcelImportType,
 } from "@/lib/admin/store-excel";
 import { cn } from "@/lib/utils";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 
 type PreviewRow = {
   row: number;
@@ -72,7 +73,7 @@ export function AdminImportPreview({ importType, onCommitted }: AdminImportPrevi
       form.set("import_type", importType);
       form.set("confirm", "0");
       const res = await fetch("/api/admin/store/import", { method: "POST", body: form });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
       if (!res.ok) throw new Error(data.error ?? "預覽失敗");
       setPreview(data.preview ?? []);
       setSummary(data.summary ?? null);

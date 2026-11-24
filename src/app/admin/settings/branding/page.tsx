@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminBrandFontPicker } from "@/components/admin/AdminBrandFontPicker";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 import {
   BRAND_FONT_OPTIONS,
   DEFAULT_BRANDING,
@@ -76,7 +77,7 @@ export default function AdminBrandingPage() {
       const fd = new FormData();
       Array.from(files).forEach((f) => fd.append("file", f));
       const res = await fetch("/api/admin/branding/fonts", { method: "POST", body: fd });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
       const results = (data.results ?? []) as Array<{
         file: string;
         ok: boolean;

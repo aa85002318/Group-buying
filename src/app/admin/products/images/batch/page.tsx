@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { JOB_STATUS_LABEL, type ImageUpdateMode } from "@/lib/admin/product-image-batch";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 
 type Uploaded = {
   fileName: string;
@@ -111,7 +112,7 @@ function AdminProductImageBatchInner() {
         fd.append("jobId", id);
         fd.append("file", file);
         const res = await fetch("/api/admin/products/images/batch/upload", { method: "POST", body: fd });
-        const data = await res.json();
+        const data = await readUploadResponse(res);
         if (!res.ok) {
           failed.push({ fileName: file.name, error: data.error ?? "上傳失敗" });
           continue;

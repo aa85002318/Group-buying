@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 
 type AspectPreset = "target" | "1:1" | "4:3" | "16:9" | "free";
 
@@ -179,7 +180,7 @@ export function GiftImageCropUpload({
       form.append("folder", uploadFolder);
 
       const res = await fetch("/api/admin/upload", { method: "POST", body: form });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
       if (!res.ok) throw new Error(data.error ?? "上傳失敗");
       onChange(data.url);
       setOpen(false);

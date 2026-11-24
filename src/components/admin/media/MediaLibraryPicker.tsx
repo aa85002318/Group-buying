@@ -9,6 +9,7 @@ import {
   type MediaAsset,
 } from "@/lib/admin/media-library";
 import { cn } from "@/lib/utils";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 
 type MediaLibraryPickerProps = {
   open: boolean;
@@ -75,7 +76,7 @@ export function MediaLibraryPicker({
       );
       form.append("register_library", "1");
       const res = await fetch("/api/admin/upload", { method: "POST", body: form });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
       if (!res.ok) throw new Error(data.error ?? "上傳失敗");
       await load();
       if (data.url) {

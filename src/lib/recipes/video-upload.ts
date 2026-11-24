@@ -34,11 +34,21 @@ function envInt(name: string, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-/** Files at or below this size may go through POST /api/admin/upload (server proxy). */
+/**
+ * 這個大小以下才走 POST /api/admin/upload（由伺服器代傳），超過就改用
+ * signed URL 直接傳到 storage。
+ *
+ * 預設值原本是 20MB，但那是做不到的：Vercel 的 serverless function 請求上限
+ * 約 4.5MB，所以 4.5~20MB 的影片會在平台層就被擋掉，回一個純文字 413，
+ * 前端解析失敗變成「Unexpected token 'R'」。結果是**中等大小的影片傳不上去，
+ * 比 20MB 還大的反而可以**（因為那些走 signed URL 繞過了 Vercel）。
+ *
+ * 改成 4MB：超過的一律走 signed URL 那條已經存在、而且能用的路。
+ */
 export function recipeVideoDirectUploadMaxMb(): number {
   return envInt(
     "NEXT_PUBLIC_RECIPE_VIDEO_DIRECT_UPLOAD_MAX_MB",
-    envInt("RECIPE_VIDEO_DIRECT_UPLOAD_MAX_MB", 20)
+    envInt("RECIPE_VIDEO_DIRECT_UPLOAD_MAX_MB", 4)
   );
 }
 
