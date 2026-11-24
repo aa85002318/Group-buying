@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { useBrandFontPreviewCss } from "@/components/admin/AdminBrandFontPicker";
 import { BRAND_FONT_OPTIONS, getBrandFont, type BrandFontId } from "@/lib/branding";
@@ -364,6 +371,47 @@ export function AdminRichTextEditor({
     }
   };
 
+  /**
+   * 貼上處理。
+   *
+   * 這個編輯器是 contentEditable，瀏覽器預設會把剪貼簿裡的圖片直接以
+   * `data:image/...;base64,...` 內嵌進 HTML。一張螢幕擷圖就可能是好幾 MB，
+   * 存進 rich_description 之後，整包商品 JSON 會超過 Vercel 約 4.5MB 的請求上限，
+   * 平台在程式碼跑到之前就回一個「不是 JSON」的 413，前端 res.json() 就炸成
+   * 「Unexpected token 'R', "Request En"...」——使用者只看得到這串無法理解的訊息。
+   *
+   * 所以這裡攔下來：剪貼簿有圖片檔就改走既有的上傳流程換成網址；
+   * 貼上的 HTML 裡夾帶的 data: 圖片一律移除（它們同樣會把內容撐爆）。
+   */
+  const handlePaste = async (e: ClipboardEvent<HTMLDivElement>) => {
+    const dt = e.clipboardData;
+    if (!dt) return;
+
+    const imageFile = Array.from(dt.files).find((f) => f.type.startsWith("image/"));
+    if (imageFile) {
+      e.preventDefault();
+      saveSelection();
+      await insertImageFile(imageFile);
+      return;
+    }
+
+    const html = dt.getData("text/html");
+    if (html && /<img[^>]+src\s*=\s*["']?\s*data:/i.test(html)) {
+      e.preventDefault();
+      // 去掉內嵌圖片後再貼，其餘格式保留。
+      const stripped = html.replace(
+        /<img[^>]+src\s*=\s*("|')?\s*data:[^>]*>/gi,
+        ""
+      );
+      saveSelection();
+      document.execCommand("insertHTML", false, stripped);
+      emit();
+      window.alert(
+        "貼上的內容含有內嵌圖片，已移除。\n請改用工具列的「插入圖片」上傳，圖片才會存成網址而不是塞進內文。"
+      );
+    }
+  };
+
   const insertImageByUrl = () => {
     restoreSelection();
     const url = window.prompt("請輸入圖片網址", "https://");
@@ -611,6 +659,7 @@ export function AdminRichTextEditor({
           data-placeholder={placeholder}
           onInput={emit}
           onBlur={emit}
+          onPaste={handlePaste}
           onMouseUp={saveSelection}
           onKeyUp={saveSelection}
         />
