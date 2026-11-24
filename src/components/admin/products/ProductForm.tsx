@@ -163,33 +163,85 @@ export function ProductForm({ mode, productId, groupBuy = false }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form, dirty, form.status, mode, productId]);
 
+/**
+ * Vercel 的 serverless function 請求上限約 4.5MB。超過的話請求在進到我們的程式碼
+ * 之前就被平台擋掉，回來的是純文字的 413（"Request Entity Too Large"），
+ * 而不是 JSON。前端若直接 res.json() 就會丟出
+ * 「Unexpected token 'R', "Request En"... is not valid JSON」——
+ * 使用者只看到這串看不懂的訊息，完全不知道是商品內容太大。
+ *
+ * 留 4MB 的餘裕當自己的上限，錯誤訊息由我們自己給，並指出是哪個欄位撐大的。
+ */
+const MAX_PRODUCT_PAYLOAD_BYTES = 4 * 1024 * 1024;
+
+function formatMb(bytes: number) {
+  return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
+}
+
+function assertPayloadWithinLimit(serialized: string, form: AdminProductFormV2) {
+  const bytes = new Blob([serialized]).size;
+  if (bytes <= MAX_PRODUCT_PAYLOAD_BYTES) return;
+
+  // 最常見的原因：把截圖直接貼進商品描述，瀏覽器會內嵌成 base64。
+  const richBytes = new Blob([form.rich_description ?? ""]).size;
+  const embedded = (form.rich_description ?? "").match(/src\s*=\s*("|')?\s*data:/gi)?.length ?? 0;
+
+  if (embedded > 0) {
+    throw new Error(
+      `商品內容太大（${formatMb(bytes)}），無法儲存。\n\n` +
+        `商品描述裡有 ${embedded} 張「直接貼上的圖片」，它們是整張圖內嵌在文字裡（約 ${formatMb(richBytes)}）。\n` +
+        `請把這些圖片刪掉，改用編輯器工具列的「插入圖片」上傳。`
+    );
+  }
+  throw new Error(
+    `商品內容太大（${formatMb(bytes)}，上限 ${formatMb(MAX_PRODUCT_PAYLOAD_BYTES)}），無法儲存。\n` +
+      `請縮減商品描述或圖片數量後再試。`
+  );
+}
+
+/**
+ * 安全地解析回應：平台層的錯誤（413、502、閘道逾時…）回的不是 JSON，
+ * 直接 res.json() 會把真正的原因蓋掉，變成看不懂的解析錯誤。
+ */
+async function readJsonOrThrow(res: Response): Promise<{ error?: string; product?: { id: string } }> {
+  const raw = await res.text();
+  try {
+    return JSON.parse(raw) as { error?: string; product?: { id: string } };
+  } catch {
+    if (res.status === 413) {
+      throw new Error("商品內容太大，伺服器拒絕接收。請縮減商品描述或圖片數量後再試。");
+    }
+    throw new Error(`儲存失敗（HTTP ${res.status}）。${raw.slice(0, 80)}`);
+  }
+}
+
   const persist = async (
     next: AdminProductFormV2,
     status: AdminProductFormV2["status"],
     options?: { forceCreate?: boolean }
   ) => {
     const payload = formV2ToPayload({ ...next, status, is_group_buy: groupBuy ? true : next.is_group_buy });
-    if (options?.forceCreate || mode === "create") {
-      const body = groupBuy
+    const isCreate = Boolean(options?.forceCreate) || mode === "create";
+    const body = isCreate
+      ? groupBuy
         ? { ...payload, is_group_buy: true, publish_group_buy: status === "active", channels: ["group_buy", "website"] }
-        : payload;
-      const res = await fetch("/api/admin/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "儲存失敗");
-      return data.product.id as string;
-    }
+        : payload
+      : { id: productId, ...payload };
+
+    const serialized = JSON.stringify(body);
+    assertPayloadWithinLimit(serialized, next);
+
     const res = await fetch("/api/admin/products", {
-      method: "PUT",
+      method: isCreate ? "POST" : "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: productId, ...payload }),
+      body: serialized,
     });
-    const data = await res.json();
+    const data = await readJsonOrThrow(res);
     if (!res.ok) throw new Error(data.error ?? "儲存失敗");
-    return productId as string;
+    if (!isCreate) return productId as string;
+    const newId = data.product?.id;
+    if (!newId) throw new Error("商品已建立，但沒有取得商品 ID，請重新整理列表確認。");
+    return newId;
   };
 
   const saveManual = async () => {
