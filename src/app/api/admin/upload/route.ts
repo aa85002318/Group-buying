@@ -14,9 +14,10 @@ import {
 } from "@/lib/recipes/recipe-media-upload-server";
 
 /**
- * 4MB，不是 5MB：Vercel 的請求上限約 4.5MB，所以 4.5~5MB 的圖片根本到不了
- * 這裡就被平台以純文字 413 擋掉，使用者只會看到解析失敗的錯誤。
- * 上限訂在平台之下，錯誤訊息才由我們自己給。
+ * 這條路是「伺服器代傳」，受 Vercel 約 4.5MB 的請求上限管，所以這裡維持 4MB。
+ * 超過 4MB 的圖片不走這裡——前端的 uploadImage() 會改用
+ * POST /api/admin/upload/signed 取得 signed URL 直接傳到 storage，
+ * 繞過平台限制，實際可到 bucket 的 5MB 上限。
  */
 const IMAGE_MAX_SIZE = 4 * 1024 * 1024;
 const ALLOWED_BUCKETS = ["product-images", "recipe-media", "cms-assets"] as const;
@@ -167,7 +168,10 @@ export async function POST(request: Request) {
   }
 
   if (file.size > IMAGE_MAX_SIZE) {
-    return NextResponse.json({ error: "圖片大小不可超過 5MB" }, { status: 400 });
+    return NextResponse.json(
+      { error: "圖片超過代傳上限，請改用直傳", code: "USE_SIGNED_UPLOAD" },
+      { status: 413 }
+    );
   }
 
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";

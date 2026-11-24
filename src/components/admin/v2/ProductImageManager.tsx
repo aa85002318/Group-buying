@@ -15,7 +15,7 @@ import {
   isAllowedProductImageType,
 } from "@/lib/products/product-images";
 import { cn } from "@/lib/utils";
-import { readUploadResponse, uploadSizeError } from "@/lib/admin/upload-client";
+import { uploadImage, uploadSizeError } from "@/lib/admin/upload-client";
 
 type Props = {
   productId?: string | null;
@@ -33,16 +33,14 @@ async function uploadProductImage(
   file: File,
   folder: string
 ): Promise<{ url: string } | { error: string }> {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("bucket", "product-images");
-  formData.append("folder", folder);
-  const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-  const data = await readUploadResponse(res);
-  if (!res.ok || !data.url) {
-    return { error: data.error || "上傳失敗" };
+  // uploadImage 會自己決定走代傳還是直傳：超過 4MB 的改走 signed URL，
+  // 這樣 5MB 的圖片才真的傳得上去（代傳那條過不了 Vercel 的 4.5MB）。
+  try {
+    const { url } = await uploadImage(file, { bucket: "product-images", folder });
+    return { url };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "上傳失敗" };
   }
-  return { url: data.url as string };
 }
 
 function validateFile(file: File, maxBytes: number): string | null {

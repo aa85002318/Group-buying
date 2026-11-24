@@ -21,17 +21,24 @@
 export type UploadResponseData = Record<string, any>;
 
 /**
- * 自己的上限，留餘裕在平台的 ~4.5MB 之下。
- * 超過這個大小就不要送出去——送了也只是拿回一個看不懂的錯誤。
+ * 「經由伺服器代傳」這條路的上限，留餘裕在平台的 ~4.5MB 之下。
+ * 超過這個大小就不要用代傳——送了也只是拿回一個看不懂的 413。
  */
 export const MAX_PROXY_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+/**
+ * 圖片真正的上限：bucket 自己的 file_size_limit。
+ * 超過 MAX_PROXY_UPLOAD_BYTES 的檔案會改走 signed URL 直傳，繞過平台限制，
+ * 所以這個數字是做得到的，不是寫爽的。
+ */
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
   return `${Math.max(1, Math.round(bytes / 1024))}KB`;
 }
 
-/** 檔案是否超過「經由伺服器代傳」這條路的上限。 */
+/** 檔案是否超過「經由伺服器代傳」這條路的上限（超過就該改走直傳）。 */
 export function exceedsProxyUploadLimit(size: number): boolean {
   return size > MAX_PROXY_UPLOAD_BYTES;
 }
@@ -41,13 +48,71 @@ export function exceedsProxyUploadLimit(size: number): boolean {
  * 回傳字串而不是 throw，是因為各個呼叫點處理錯誤的方式不一樣
  * （有的 alert、有的 setError、有的收集成清單）。
  */
-export function uploadSizeError(file: { name?: string; size: number }): string | null {
-  if (!exceedsProxyUploadLimit(file.size)) return null;
+export function uploadSizeError(
+  file: { name?: string; size: number },
+  limit: number = MAX_IMAGE_BYTES
+): string | null {
+  if (file.size <= limit) return null;
   const who = file.name ? `「${file.name}」` : "檔案";
   return (
-    `${who} ${formatBytes(file.size)}，超過上傳上限 ${formatBytes(MAX_PROXY_UPLOAD_BYTES)}。` +
+    `${who} ${formatBytes(file.size)}，超過上傳上限 ${formatBytes(limit)}。` +
     `請先壓縮或縮小尺寸再上傳。`
   );
+}
+
+/**
+ * 上傳一張圖片，自動選路：
+ *   ≤4MB  → POST /api/admin/upload（伺服器代傳，沿用既有行為與媒體庫註冊）
+ *   >4MB  → 先要一組 signed URL，再由瀏覽器直接 PUT 到 storage，繞過
+ *           Vercel 約 4.5MB 的請求上限
+ *
+ * 兩條路都回傳 { url }，所以呼叫端不需要知道走了哪一條。
+ */
+export async function uploadImage(
+  file: File,
+  options: { bucket?: string; folder?: string; extraFields?: Record<string, string> } = {}
+): Promise<{ url: string; path?: string; viaSignedUpload: boolean }> {
+  const sizeError = uploadSizeError(file);
+  if (sizeError) throw new Error(sizeError);
+
+  const bucket = options.bucket ?? "product-images";
+  const folder = options.folder ?? "";
+
+  if (!exceedsProxyUploadLimit(file.size)) {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("bucket", bucket);
+    fd.append("folder", folder);
+    for (const [k, v] of Object.entries(options.extraFields ?? {})) fd.append(k, v);
+    const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+    const data = await readUploadResponseOrThrow(res);
+    if (!data.url) throw new Error("上傳成功但沒有取得網址");
+    return { url: data.url as string, viaSignedUpload: false };
+  }
+
+  // 大檔：直傳。
+  const initRes = await fetch("/api/admin/upload/signed", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      bucket,
+      folder,
+      filename: file.name,
+      contentType: file.type,
+      size: file.size,
+    }),
+  });
+  const init = await readUploadResponseOrThrow(initRes, "無法取得上傳授權");
+
+  const put = await fetch(init.signedUrl as string, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!put.ok) {
+    throw new Error(`直傳失敗（${put.status}）。檔案可能超過儲存空間上限。`);
+  }
+  return { url: init.url as string, path: init.path as string, viaSignedUpload: true };
 }
 
 /**
