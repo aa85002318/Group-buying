@@ -52,6 +52,7 @@ import type {
 import { AdminRecipeVideoUpload } from "@/components/admin/recipes/AdminRecipeVideoUpload";
 import { RecipePagePreview } from "@/components/admin/recipes/RecipePagePreview";
 import { cn } from "@/lib/utils";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 
 type PageWithMedia = RecipeStoryPage & {
   recipe_story_page_media: RecipeStoryPageMedia[];
@@ -537,7 +538,7 @@ export function AdminStoryBuilder({
       formData.append("bucket", "recipe-media");
       formData.append("folder", `recipes/${recipeId}/story-pages/${selectedPage.id}`);
       const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
       if (!res.ok) throw new Error(data.error ?? "上傳失敗");
       await upsertMedia({
         url: data.url,

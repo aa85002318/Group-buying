@@ -6,6 +6,7 @@ import { MediaLibraryPicker } from "@/components/admin/media/MediaLibraryPicker"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 
 export type CmsImageSpec = {
   label: string;
@@ -75,7 +76,7 @@ export function CmsImageField({
       formData.append("register_library", "1");
       if (alt) formData.append("alt_text", alt);
       const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
       if (!res.ok) {
         setError(data.error ?? "上傳失敗");
         return;

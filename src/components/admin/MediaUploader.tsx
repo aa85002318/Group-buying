@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ImagePlus, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { readUploadResponse, uploadSizeError } from "@/lib/admin/upload-client";
 
 type MediaUploaderProps = {
   url: string | null;
@@ -78,8 +79,11 @@ export function MediaUploader({
         setError("僅支援 PNG、JPEG、WebP");
         return;
       }
-      if (file.size > 5 * 1024 * 1024) {
-        setError("檔案不可超過 5MB");
+      // 上限跟著平台走：Vercel 請求上限約 4.5MB，寫 5MB 會讓 4.5~5MB 的檔案
+      // 通過這一關之後才在平台層被純文字 413 擋掉。
+      const sizeError = uploadSizeError(file);
+      if (sizeError) {
+        setError(sizeError);
         return;
       }
       const formData = new FormData();
@@ -88,7 +92,7 @@ export function MediaUploader({
       formData.append("folder", folder);
 
       const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-      const data = await res.json();
+      const data = await readUploadResponse(res);
       if (!res.ok) {
         setError(data.error ?? "上傳失敗");
         return;

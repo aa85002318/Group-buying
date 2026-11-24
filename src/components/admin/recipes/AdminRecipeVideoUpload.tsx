@@ -14,6 +14,7 @@ import {
 } from "@/lib/recipes/video-upload";
 import type { RecipeMedia } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
+import { readUploadResponse } from "@/lib/admin/upload-client";
 
 type UploadStatus =
   | "idle"
@@ -157,7 +158,7 @@ export function AdminRecipeVideoUpload({
         formData.append("target", target);
 
         const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-        const data = await res.json();
+        const data = await readUploadResponse(res);
         if (!res.ok) throw new Error(data.error ?? "上傳失敗");
         setProgress(100);
         setStatus("done");
