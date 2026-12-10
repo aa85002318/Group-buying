@@ -335,8 +335,13 @@ export default function ProductDetailClient({ id }: { id: string }) {
 
   return (
     <div className="min-h-[100dvh] bg-[#FFFEFA] text-[#153E73]">
-      {/* Mobile sticky header */}
-      <header className="pdp-mobile-header sticky top-0 z-40 border-b border-[#E8E1D7] bg-white md:hidden">
+      {/* Mobile sticky header — 手機上這是唯一的頁首（AppShell 在商品詳情頁把 AppHeader
+          改成 md 以上才顯示），所以要自己吃掉瀏海／狀態列的安全區，
+          否則 viewport-fit=cover 之下會被狀態列蓋住。 */}
+      <header
+        className="pdp-mobile-header sticky top-0 z-40 border-b border-[#E8E1D7] bg-white md:hidden"
+        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+      >
         <div className="flex h-14 items-center justify-between px-3">
           <button
             type="button"

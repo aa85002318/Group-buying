@@ -34,6 +34,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const isAiHub =
     pathname === "/ai" || pathname === "/ai/" || pathname.startsWith("/ai?");
   const isMemberHub = pathname === "/member" || pathname === "/member/";
+  // 商品詳情頁（/products/[id] 與 /shop/products/[slug]）自己畫了一條手機版頁首，
+  // 不含列表頁 /products 與 /shop/products。
+  const isProductDetail =
+    /^\/products\/[^/]+\/?$/.test(pathname) ||
+    /^\/shop\/products\/[^/]+\/?$/.test(pathname);
   const yellowPlane = isHome || isShopHub || isGroupBuyHub || isAiHub;
   const fullBleedPage = yellowPlane || isRecipesHub || isMemberHub;
   const showChrome = !isMinimalChromePath(pathname);
@@ -98,7 +103,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         )}
       >
         {/* Homepage / shop / group-buy / AI / member hub render their own headers. */}
-        {!yellowPlane && !isRecipesHub && !isMemberHub ? <AppHeader /> : null}
+        {!yellowPlane && !isRecipesHub && !isMemberHub ? (
+          // 商品詳情頁的 pdp-mobile-header 是 md:hidden，手機上讓它當唯一的頁首，
+          // 桌機仍需要 AppHeader（它帶著第二層 ConsumerHubNav），所以只在 md 以上顯示。
+          <AppHeader className={isProductDetail ? "hidden md:block" : undefined} />
+        ) : null}
         <main
           className={cn(
             "page-enter min-w-0 flex-1 overflow-x-clip",
