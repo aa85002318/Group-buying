@@ -77,6 +77,10 @@ import {
   GROUP_BUY_CONSUMER_VISIBLE,
   HIDDEN_HOME_GROUP_BUY_KEYS,
 } from "@/lib/features/group-buy-visibility";
+import {
+  AI_ASSISTANT_VISIBLE,
+  HIDDEN_HOME_AI_KEYS,
+} from "@/lib/features/ai-visibility";
 import { mockProducts } from "@/lib/mock-data";
 import type { RecipeSummary } from "@/lib/consumer-hub";
 import type { Article, HomepageBlock, Product, Video } from "@/lib/types/database";
@@ -181,6 +185,9 @@ function renderHomeSection(block: ResolvedHomeBlock, ctx: HomeDataCtx): ReactNod
   const { key } = block;
   const reactKey = block.id;
   if (!GROUP_BUY_CONSUMER_VISIBLE && HIDDEN_HOME_GROUP_BUY_KEYS.has(key)) {
+    return null;
+  }
+  if (!AI_ASSISTANT_VISIBLE && HIDDEN_HOME_AI_KEYS.has(key)) {
     return null;
   }
   switch (key) {

@@ -9,6 +9,7 @@ import {
 import { useGlobalSearch } from "@/hooks/useGlobalSearch";
 import { APP_ROUTES } from "@/lib/site-links";
 import { formatCurrency } from "@/lib/utils";
+import { AI_ASSISTANT_VISIBLE } from "@/lib/features/ai-visibility";
 
 export function SideMenuSearchPanel({
   query,
@@ -125,13 +126,15 @@ export function SideMenuSearchPanel({
               >
                 查看全部分類
               </Link>
-              <Link
-                href="/ai"
-                onClick={onNavigate}
-                className="inline-flex h-11 items-center justify-center rounded-2xl border border-[#E8E1D7] text-sm font-bold text-[#153E73]"
-              >
-                使用 AI 找食譜
-              </Link>
+              {AI_ASSISTANT_VISIBLE ? (
+                <Link
+                  href="/ai"
+                  onClick={onNavigate}
+                  className="inline-flex h-11 items-center justify-center rounded-2xl border border-[#E8E1D7] text-sm font-bold text-[#153E73]"
+                >
+                  使用 AI 找食譜
+                </Link>
+              ) : null}
             </div>
           </div>
         ) : null}

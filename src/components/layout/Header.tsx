@@ -64,6 +64,10 @@ import {
   filterSideMenuSectionsForGroupBuyVisibility,
   GROUP_BUY_CONSUMER_VISIBLE,
 } from "@/lib/features/group-buy-visibility";
+import {
+  filterConsumerAiLinks,
+  filterSideMenuSectionsForAiVisibility,
+} from "@/lib/features/ai-visibility";
 import type { ProductCategory } from "@/lib/types/database";
 import { sharedJson } from "@/lib/home/shared-fetch";
 
@@ -817,15 +821,19 @@ export function Header() {
       .catch(() => {});
   }, []);
 
-  const promoItems = filterConsumerGroupBuyLinks(
-    Array.isArray(siteHeaderConfig?.promoItems)
-      ? siteHeaderConfig.promoItems
-      : DEFAULT_HEADER_PROMO_ITEMS
+  const promoItems = filterConsumerAiLinks(
+    filterConsumerGroupBuyLinks(
+      Array.isArray(siteHeaderConfig?.promoItems)
+        ? siteHeaderConfig.promoItems
+        : DEFAULT_HEADER_PROMO_ITEMS
+    )
   );
-  const sideMenuSections = filterSideMenuSectionsForGroupBuyVisibility(
-    Array.isArray(siteHeaderConfig?.sideMenuSections)
-      ? siteHeaderConfig.sideMenuSections
-      : DEFAULT_SIDE_MENU_SECTIONS
+  const sideMenuSections = filterSideMenuSectionsForAiVisibility(
+    filterSideMenuSectionsForGroupBuyVisibility(
+      Array.isArray(siteHeaderConfig?.sideMenuSections)
+        ? siteHeaderConfig.sideMenuSections
+        : DEFAULT_SIDE_MENU_SECTIONS
+    )
   );
 
   useEffect(() => {

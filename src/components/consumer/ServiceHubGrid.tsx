@@ -15,6 +15,7 @@ import {
   type ServiceHubIconName,
   type ServiceHubItem,
 } from "@/lib/consumer-hub";
+import { filterConsumerAiLinks } from "@/lib/features/ai-visibility";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<ServiceHubIconName, LucideIcon> = {
@@ -75,13 +76,15 @@ export function ServiceHubCard({ item }: { item: ServiceHubItem }) {
 }
 
 export function ServiceHubGrid({
-  items = SERVICE_HUB_ITEMS,
+  items: itemsProp = SERVICE_HUB_ITEMS,
   variant = "full",
 }: {
   items?: ServiceHubItem[];
   /** full = eight dashboard cards (legacy); compact unused on home — use PrimaryQuickActions */
   variant?: "full" | "compact";
 }) {
+  // 不論卡片是預設的還是呼叫端傳進來的，AI 小幫手關閉時都不顯示。
+  const items = filterConsumerAiLinks(itemsProp);
   if (variant === "compact") {
     const primary = items.filter((i) =>
       ["shop", "recipes", "groupBuy", "member"].includes(i.id)

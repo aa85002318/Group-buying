@@ -6,8 +6,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { filterConsumerAiLinks } from "@/lib/features/ai-visibility";
 
-const SECONDARY: Array<{
+type SecondaryService = {
   href: string;
   title: string;
   description: string;
@@ -15,7 +16,10 @@ const SECONDARY: Array<{
   iconClass: string;
   well: string;
   cardClass?: string;
-}> = [
+};
+
+// 型別標在陣列字面值上，推斷才不會在只有部分項目有 cardClass 時出錯。
+const ALL_SECONDARY: SecondaryService[] = [
   {
     href: "/ai",
     title: "AI 烘焙助手",
@@ -50,6 +54,8 @@ const SECONDARY: Array<{
     well: "bg-surface-peach",
   },
 ];
+
+const SECONDARY: SecondaryService[] = filterConsumerAiLinks(ALL_SECONDARY);
 
 /** Horizontal mini service cards — secondary hub entries */
 export function SecondaryServiceScroller() {

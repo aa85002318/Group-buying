@@ -2,6 +2,7 @@ import type { SideMenuPrimaryItem, SideMenuSectionKey } from "@/types/navigation
 import { APP_ROUTES } from "@/lib/site-links";
 import { FEATURES } from "@/lib/features";
 import { GROUP_BUY_CONSUMER_VISIBLE } from "@/lib/features/group-buy-visibility";
+import { filterConsumerAiLinks } from "@/lib/features/ai-visibility";
 
 /** Built-in primary entries for C6 Level 1 (CMS can override order/visibility). */
 export const DEFAULT_SIDE_MENU_PRIMARY: SideMenuPrimaryItem[] = [
@@ -135,12 +136,14 @@ export const SIDE_MENU_SECTION_TITLES: Record<
   recipes: "食譜",
 };
 
-export const RECIPE_QUICK_LINKS: Array<{
+type RecipeQuickLink = {
   id: string;
   label: string;
   href: string;
   requiresAuth?: boolean;
-}> = [
+};
+
+const ALL_RECIPE_QUICK_LINKS: RecipeQuickLink[] = [
   { id: "all", label: "全部食譜", href: APP_ROUTES.recipes },
   { id: "featured", label: "精選食譜", href: `${APP_ROUTES.recipes}?sort=featured` },
   { id: "latest", label: "最新食譜", href: `${APP_ROUTES.recipes}?sort=latest` },
@@ -153,6 +156,9 @@ export const RECIPE_QUICK_LINKS: Array<{
     requiresAuth: true,
   },
 ];
+
+export const RECIPE_QUICK_LINKS: RecipeQuickLink[] =
+  filterConsumerAiLinks(ALL_RECIPE_QUICK_LINKS);
 
 export const GROUP_BUY_STATUS_LINKS: Array<{ id: string; label: string; href: string }> = [
   { id: "all", label: "全部團購", href: "/group-buy" },
