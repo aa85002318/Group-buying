@@ -6,7 +6,7 @@ import { MediaLibraryPicker } from "@/components/admin/media/MediaLibraryPicker"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { readUploadResponse } from "@/lib/admin/upload-client";
+import { uploadImage } from "@/lib/admin/upload-client";
 
 export type CmsImageSpec = {
   label: string;
@@ -69,18 +69,15 @@ export function CmsImageField({
         }
         setWarn(`檔案約 ${Math.round(file.size / 1024)}KB，建議 ${maxKb}KB 以下`);
       }
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("bucket", bucket);
-      formData.append("folder", uploadFolder);
-      formData.append("register_library", "1");
-      if (alt) formData.append("alt_text", alt);
-      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-      const data = await readUploadResponse(res);
-      if (!res.ok) {
-        setError(data.error ?? "上傳失敗");
-        return;
-      }
+      // 4MB 以內走代傳，超過自動改走直傳。
+      const data = await uploadImage(file, {
+        bucket,
+        folder: uploadFolder,
+        extraFields: {
+          register_library: "1",
+          ...(alt ? { alt_text: alt } : {}),
+        },
+      });
       onChange(data.url ?? null);
       const img = new window.Image();
       img.onload = () => {
@@ -91,8 +88,9 @@ export function CmsImageField({
         }
       };
       img.src = data.url;
-    } catch {
-      setError("上傳失敗");
+    } catch (e) {
+      // 把真正的原因顯示出來，不要一律吞成「上傳失敗」。
+      setError(e instanceof Error ? e.message : "上傳失敗");
     } finally {
       setUploading(false);
     }

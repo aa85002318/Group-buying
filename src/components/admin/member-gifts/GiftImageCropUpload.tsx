@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { readUploadResponse } from "@/lib/admin/upload-client";
+import { uploadImage } from "@/lib/admin/upload-client";
 
 type AspectPreset = "target" | "1:1" | "4:3" | "16:9" | "free";
 
@@ -171,17 +171,11 @@ export function GiftImageCropUpload({
         throw new Error("裁切後仍超過大小上限，請縮小圖片");
       }
 
-      const form = new FormData();
-      form.append(
-        "file",
-        new File([blob], `gift-${outW}x${outH}.jpg`, { type: "image/jpeg" })
+      // 4MB 以內走代傳，超過自動改走直傳。
+      const data = await uploadImage(
+        new File([blob], `gift-${outW}x${outH}.jpg`, { type: "image/jpeg" }),
+        { bucket: "product-images", folder: uploadFolder }
       );
-      form.append("bucket", "product-images");
-      form.append("folder", uploadFolder);
-
-      const res = await fetch("/api/admin/upload", { method: "POST", body: form });
-      const data = await readUploadResponse(res);
-      if (!res.ok) throw new Error(data.error ?? "上傳失敗");
       onChange(data.url);
       setOpen(false);
       setSrc(null);

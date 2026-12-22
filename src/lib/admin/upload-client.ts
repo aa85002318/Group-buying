@@ -112,7 +112,32 @@ export async function uploadImage(
   if (!put.ok) {
     throw new Error(`直傳失敗（${put.status}）。檔案可能超過儲存空間上限。`);
   }
-  return { url: init.url as string, path: init.path as string, viaSignedUpload: true };
+
+  const url = init.url as string;
+
+  // 代傳那條路是由 /api/admin/upload 幫忙登記媒體庫的，直傳繞過了它。
+  // 這裡補登記，否則同一個欄位上傳小圖會進媒體庫、大圖不會，行為不一致。
+  const registerFlag = options.extraFields?.register_library ?? "1";
+  if (registerFlag !== "0" && registerFlag !== "false") {
+    try {
+      await fetch("/api/admin/media", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          file_url: url,
+          file_name: file.name,
+          mime_type: file.type,
+          file_size: file.size,
+          folder,
+          alt_text: options.extraFields?.alt_text ?? null,
+        }),
+      });
+    } catch {
+      // 登記失敗不該讓已經上傳成功的圖片變成「上傳失敗」。
+    }
+  }
+
+  return { url, path: init.path as string, viaSignedUpload: true };
 }
 
 /**
