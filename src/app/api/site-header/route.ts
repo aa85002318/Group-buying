@@ -15,6 +15,10 @@ import {
   filterConsumerGroupBuyLinks,
   filterSideMenuSectionsForGroupBuyVisibility,
 } from "@/lib/features/group-buy-visibility";
+import {
+  filterConsumerAiLinks,
+  filterSideMenuSectionsForAiVisibility,
+} from "@/lib/features/ai-visibility";
 import { canonicalizeAppHref } from "@/lib/site-links";
 
 export async function GET() {
@@ -22,9 +26,9 @@ export async function GET() {
     return NextResponse.json({
       brandTitle: BRAND_NAME,
       brandSubtitle: BRAND_SUBTITLE,
-      links: DEFAULT_HEADER_NAV_ITEMS,
-      promoItems: DEFAULT_HEADER_PROMO_ITEMS,
-      sideMenuSections: DEFAULT_SIDE_MENU_SECTIONS,
+      links: filterConsumerAiLinks(DEFAULT_HEADER_NAV_ITEMS),
+      promoItems: filterConsumerAiLinks(DEFAULT_HEADER_PROMO_ITEMS),
+      sideMenuSections: filterSideMenuSectionsForAiVisibility(DEFAULT_SIDE_MENU_SECTIONS),
     });
   }
 
@@ -89,23 +93,27 @@ export async function GET() {
   return NextResponse.json({
     brandTitle,
     brandSubtitle,
-    links: filterConsumerGroupBuyLinks(navItems).map((item) => ({
+    links: filterConsumerAiLinks(filterConsumerGroupBuyLinks(navItems)).map((item) => ({
       href: canonicalizeAppHref(item.href),
       label: item.label,
       badge: item.badge,
       icon_emoji: item.icon_emoji,
     })),
-    promoItems: filterConsumerGroupBuyLinks(
-      Array.isArray(settings?.promo_items) ? promoItems : DEFAULT_HEADER_PROMO_ITEMS
+    promoItems: filterConsumerAiLinks(
+      filterConsumerGroupBuyLinks(
+        Array.isArray(settings?.promo_items) ? promoItems : DEFAULT_HEADER_PROMO_ITEMS
+      )
     ),
-    sideMenuSections: filterSideMenuSectionsForGroupBuyVisibility(
-      resolvedSections.map((section) => ({
-        ...section,
-        items: (section.items ?? []).map((item) => ({
-          ...item,
-          href: canonicalizeAppHref(item.href),
-        })),
-      }))
+    sideMenuSections: filterSideMenuSectionsForAiVisibility(
+      filterSideMenuSectionsForGroupBuyVisibility(
+        resolvedSections.map((section) => ({
+          ...section,
+          items: (section.items ?? []).map((item) => ({
+            ...item,
+            href: canonicalizeAppHref(item.href),
+          })),
+        }))
+      )
     ),
   });
 }

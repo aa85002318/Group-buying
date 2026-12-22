@@ -52,7 +52,7 @@ import type {
 import { AdminRecipeVideoUpload } from "@/components/admin/recipes/AdminRecipeVideoUpload";
 import { RecipePagePreview } from "@/components/admin/recipes/RecipePagePreview";
 import { cn } from "@/lib/utils";
-import { readUploadResponse } from "@/lib/admin/upload-client";
+import { uploadImage } from "@/lib/admin/upload-client";
 
 type PageWithMedia = RecipeStoryPage & {
   recipe_story_page_media: RecipeStoryPageMedia[];
@@ -533,13 +533,11 @@ export function AdminStoryBuilder({
     setBusy(true);
     setError(null);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("bucket", "recipe-media");
-      formData.append("folder", `recipes/${recipeId}/story-pages/${selectedPage.id}`);
-      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-      const data = await readUploadResponse(res);
-      if (!res.ok) throw new Error(data.error ?? "上傳失敗");
+      // 4MB 以內走代傳，超過自動改走直傳。
+      const data = await uploadImage(file, {
+        bucket: "recipe-media",
+        folder: `recipes/${recipeId}/story-pages/${selectedPage.id}`,
+      });
       await upsertMedia({
         url: data.url,
         media_type: "image",

@@ -1,4 +1,9 @@
 import { APP_ROUTES } from "@/lib/site-links";
+import {
+  AI_ASSISTANT_VISIBLE,
+  isAiConsumerHref,
+  isAiConsumerLabel,
+} from "@/lib/features/ai-visibility";
 
 export type QuickEntryBadge = "NEW" | "HOT" | "優惠" | null;
 
@@ -160,6 +165,12 @@ export function listVisibleQuickEntryCards(
 ): QuickEntryCardConfig[] {
   return (cards ?? DEFAULT_QUICK_ENTRY_CARDS)
     .filter((c) => c.enabled !== false)
+    .filter((c) => {
+      if (AI_ASSISTANT_VISIBLE) return true;
+      if (c.id === "ai" || c.id === "ai_assistant") return false;
+      if (isAiConsumerHref(c.href) || isAiConsumerLabel(c.title)) return false;
+      return true;
+    })
     .slice()
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 }

@@ -4,6 +4,11 @@ import {
   isGroupBuyConsumerHref,
   isGroupBuyConsumerLabel,
 } from "@/lib/features/group-buy-visibility";
+import {
+  AI_ASSISTANT_VISIBLE,
+  isAiConsumerHref,
+  isAiConsumerLabel,
+} from "@/lib/features/ai-visibility";
 
 export type QuickServiceItem = {
   id: string;
@@ -81,7 +86,7 @@ export const DEFAULT_QUICK_SERVICE_ITEMS: QuickServiceItem[] = [
     imageUrl: `${ICON}/ai-assistant.svg`,
     href: APP_ROUTES.ai,
     backgroundColor: "#F1EDFF",
-    enabled: true,
+    enabled: AI_ASSISTANT_VISIBLE,
     sortOrder: 40,
   },
   {
@@ -348,6 +353,13 @@ export function listVisibleQuickServices(items: QuickServiceItem[]): QuickServic
       if (GROUP_BUY_CONSUMER_VISIBLE) return true;
       if (i.id === "group-buy" || i.id === "group_buy") return false;
       if (isGroupBuyConsumerHref(i.href) || isGroupBuyConsumerLabel(i.title)) return false;
+      return true;
+    })
+    .filter((i) => {
+      // CMS 也可能自己加一筆指到 /ai 的快捷服務，所以用 href / 標題再擋一次。
+      if (AI_ASSISTANT_VISIBLE) return true;
+      if (i.id === "ai" || i.id === "ai_assistant") return false;
+      if (isAiConsumerHref(i.href) || isAiConsumerLabel(i.title)) return false;
       return true;
     })
     .map((i) => {

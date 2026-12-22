@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ImagePlus, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { readUploadResponse, uploadSizeError } from "@/lib/admin/upload-client";
+import { uploadImage, uploadSizeError } from "@/lib/admin/upload-client";
 
 type MediaUploaderProps = {
   url: string | null;
@@ -86,15 +86,12 @@ export function MediaUploader({
         setError(sizeError);
         return;
       }
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("bucket", bucket);
-      formData.append("folder", folder);
-
-      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-      const data = await readUploadResponse(res);
-      if (!res.ok) {
-        setError(data.error ?? "上傳失敗");
+      // 超過 4MB 自動改走 signed URL 直傳，繞過 Vercel 的請求上限。
+      let data: { url: string; path?: string };
+      try {
+        data = await uploadImage(file, { bucket, folder });
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "上傳失敗");
         return;
       }
       const size = await readImageSize(data.url);

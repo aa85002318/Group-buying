@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { BrandIcon, type BrandIconName } from "@/components/brand/BrandIcon";
+import { filterConsumerAiLinks } from "@/lib/features/ai-visibility";
 
-const LINKS: Array<{ href: string; label: string; icon: BrandIconName }> = [
+type QuickLink = { href: string; label: string; icon: BrandIconName };
+
+// 型別標在陣列字面值上，不然 icon 會被推成 string，對不上 BrandIconName。
+const ALL_LINKS: QuickLink[] = [
   { href: "/ai", label: "AI助手", icon: "articles" },
   { href: "/recipes", label: "食譜", icon: "articles" },
   { href: "/live", label: "直播", icon: "live" },
@@ -13,6 +17,8 @@ const LINKS: Array<{ href: string; label: string; icon: BrandIconName }> = [
   { href: "/stores", label: "門市", icon: "stores" },
   { href: "/support", label: "客服", icon: "support" },
 ];
+
+const LINKS: QuickLink[] = filterConsumerAiLinks(ALL_LINKS);
 
 export function HomeQuickLinks() {
   return (

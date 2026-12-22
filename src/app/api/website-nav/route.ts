@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { filterConsumerGroupBuyLinks } from "@/lib/features/group-buy-visibility";
+import { filterConsumerAiLinks } from "@/lib/features/ai-visibility";
 import {
   DEFAULT_WEBSITE_NAV,
   WEBSITE_NAV_SETTING_KEY,
@@ -22,9 +23,11 @@ export async function GET() {
       .maybeSingle();
     if (data?.value) items = normalizeWebsiteNav(data.value);
   }
-  const visible = filterConsumerGroupBuyLinks(items.filter((i) => i.enabled)).map((i) => ({
+  const visible = filterConsumerAiLinks(
+    filterConsumerGroupBuyLinks(items.filter((i) => i.enabled))
+  ).map((i) => ({
     ...i,
-    children: filterConsumerGroupBuyLinks(i.children ?? []),
+    children: filterConsumerAiLinks(filterConsumerGroupBuyLinks(i.children ?? [])),
   }));
   return NextResponse.json(
     { items: visible },

@@ -1,4 +1,5 @@
 import { GROUP_BUY_CONSUMER_VISIBLE } from "@/lib/features/group-buy-visibility";
+import { AI_ASSISTANT_VISIBLE, isAiConsumerHref } from "@/lib/features/ai-visibility";
 
 /**
  * Desktop V2 feature gate.
@@ -69,10 +70,13 @@ const ALL_DESKTOP_NAV_LINKS = [
   { href: "/stores", label: "門市資訊" },
 ] as const;
 
-/** 團購 stays out of the website nav while FEATURES.groupBuying is off (same as the app). */
+/**
+ * 團購 stays out of the website nav while FEATURES.groupBuying is off (same as
+ * the app), and AI 助手 while FEATURES.aiAssistant is off.
+ */
 export const DESKTOP_NAV_LINKS = ALL_DESKTOP_NAV_LINKS.filter(
   (link) => !("groupBuy" in link) || GROUP_BUY_CONSUMER_VISIBLE
-);
+).filter((link) => AI_ASSISTANT_VISIBLE || !isAiConsumerHref(link.href));
 
 /**
  * Hub pages that render their own full-bleed Desktop V2 layout.

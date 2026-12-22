@@ -55,6 +55,11 @@ import {
   HIDDEN_HOME_GROUP_BUY_KEYS,
   isGroupBuyConsumerHref,
 } from "@/lib/features/group-buy-visibility";
+import {
+  AI_ASSISTANT_VISIBLE,
+  HIDDEN_HOME_AI_KEYS,
+  isAiConsumerHref,
+} from "@/lib/features/ai-visibility";
 import type { HomepageBlock } from "@/lib/types/database";
 import { parseQuickServicesSettings } from "@/types/home-quick-service";
 import { parseLatestCampaignSettings } from "@/types/home-latest-campaign";
@@ -475,6 +480,8 @@ export function DesktopHome() {
   const renderSection = (section: DesktopSection, prevKey: string | null, tone: BandTone): ReactNode => {
     // Group-buy sections stay hidden while FEATURES.groupBuying is off.
     if (!GROUP_BUY_CONSUMER_VISIBLE && HIDDEN_HOME_GROUP_BUY_KEYS.has(section.key)) return null;
+    // 同理，AI 小幫手關閉時整個區塊不渲染。
+    if (!AI_ASSISTANT_VISIBLE && HIDDEN_HOME_AI_KEYS.has(section.key)) return null;
     const cfg = section.config ?? {};
     const cols = section.desktop.columns;
 
@@ -1127,6 +1134,7 @@ export function DesktopHome() {
       case "service_shortcuts": {
         const items = parseServiceShortcuts(cfg)
           .filter((i) => i.enabled !== false && (GROUP_BUY_CONSUMER_VISIBLE || !isGroupBuyConsumerHref(i.href)))
+          .filter((i) => AI_ASSISTANT_VISIBLE || !isAiConsumerHref(i.href))
           .sort((a, b) => a.sortOrder - b.sortOrder)
           .slice(0, 8);
         if (!items.length) return null;
@@ -1168,6 +1176,7 @@ export function DesktopHome() {
         const qs = parseQuickServicesSettings(cfg);
         const items = qs.items
           .filter((i) => i.enabled !== false && (GROUP_BUY_CONSUMER_VISIBLE || !isGroupBuyConsumerHref(i.href)))
+          .filter((i) => AI_ASSISTANT_VISIBLE || !isAiConsumerHref(i.href))
           .sort((a, b) => a.sortOrder - b.sortOrder);
         if (!items.length) return null;
         return (
@@ -1327,6 +1336,7 @@ export function DesktopHome() {
   // Drop sections with nothing to show first, so the background alternation only counts real bands.
   const visible = (sections ?? [])
     .filter((s) => GROUP_BUY_CONSUMER_VISIBLE || !HIDDEN_HOME_GROUP_BUY_KEYS.has(s.key))
+    .filter((s) => AI_ASSISTANT_VISIBLE || !HIDDEN_HOME_AI_KEYS.has(s.key))
     .filter((s) => renderSection(s, null, "warm") !== null);
   const tones = alternateTones(visible);
 

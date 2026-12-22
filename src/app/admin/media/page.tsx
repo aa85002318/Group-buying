@@ -13,7 +13,7 @@ import {
   type MediaAsset,
 } from "@/lib/admin/media-library";
 import { cn } from "@/lib/utils";
-import { readUploadResponse } from "@/lib/admin/upload-client";
+import { uploadImage } from "@/lib/admin/upload-client";
 
 export default function AdminMediaLibraryPage() {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -58,14 +58,12 @@ export default function AdminMediaLibraryPage() {
     setMessage(null);
     setError(null);
     try {
-      const form = new FormData();
-      form.append("file", file);
-      form.append("bucket", "product-images");
-      form.append("folder", folder === "all" ? "cms/general" : folder);
-      form.append("register_library", "1");
-      const res = await fetch("/api/admin/upload", { method: "POST", body: form });
-      const data = await readUploadResponse(res);
-      if (!res.ok) throw new Error(data.error ?? "上傳失敗");
+      // 4MB 以內走代傳，超過自動改走直傳；兩條路都會登記進素材庫。
+      await uploadImage(file, {
+        bucket: "product-images",
+        folder: folder === "all" ? "cms/general" : folder,
+        extraFields: { register_library: "1" },
+      });
       setMessage("已上傳並加入素材庫");
       await load();
     } catch (e) {

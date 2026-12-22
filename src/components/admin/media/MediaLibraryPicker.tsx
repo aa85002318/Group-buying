@@ -9,7 +9,7 @@ import {
   type MediaAsset,
 } from "@/lib/admin/media-library";
 import { cn } from "@/lib/utils";
-import { readUploadResponse } from "@/lib/admin/upload-client";
+import { uploadImage } from "@/lib/admin/upload-client";
 
 type MediaLibraryPickerProps = {
   open: boolean;
@@ -67,27 +67,24 @@ export function MediaLibraryPicker({
     setUploading(true);
     setError(null);
     try {
-      const form = new FormData();
-      form.append("file", file);
-      form.append("bucket", "product-images");
-      form.append(
-        "folder",
-        activeFolder === "all" ? folder || "cms/general" : activeFolder
-      );
-      form.append("register_library", "1");
-      const res = await fetch("/api/admin/upload", { method: "POST", body: form });
-      const data = await readUploadResponse(res);
-      if (!res.ok) throw new Error(data.error ?? "上傳失敗");
+      const targetFolder =
+        activeFolder === "all" ? folder || "cms/general" : activeFolder;
+      // 4MB 以內走代傳，超過自動改走直傳；兩條路都會登記進素材庫。
+      const data = await uploadImage(file, {
+        bucket: "product-images",
+        folder: targetFolder,
+        extraFields: { register_library: "1" },
+      });
       await load();
       if (data.url) {
         onSelect({
-          id: data.media_id ?? `tmp-${Date.now()}`,
+          id: `tmp-${Date.now()}`,
           uploaded_by: null,
           file_name: file.name,
           file_url: data.url,
           mime_type: file.type,
           file_size: file.size,
-          folder: activeFolder === "all" ? folder || "cms/general" : activeFolder,
+          folder: targetFolder,
           alt_text: null,
           created_at: new Date().toISOString(),
         });

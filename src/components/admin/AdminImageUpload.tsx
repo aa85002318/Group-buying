@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, ImagePlus, Link2, Trash2, Upload } from "luc
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { readUploadResponse, uploadSizeError } from "@/lib/admin/upload-client";
+import { uploadImage, uploadSizeError } from "@/lib/admin/upload-client";
 
 interface AdminImageUploadProps {
   images: string[];
@@ -49,26 +49,18 @@ export function AdminImageUpload({
         setError(`單張上限 ${Math.round(maxFileBytes / (1024 * 1024))}MB`);
         return;
       }
-      // 不論呼叫端設定多大，都不能超過平台的請求上限，否則會變成看不懂的 413。
+      // 真正的上限是 bucket 的 5MB；超過 4MB 的會自動改走直傳。
       const platformError = uploadSizeError(file);
       if (platformError) {
         setError(platformError);
         return;
       }
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("bucket", bucket);
-      formData.append("folder", uploadFolder);
-
-      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
-      const data = await readUploadResponse(res);
-
-      if (!res.ok) {
-        if (data.fallback) {
-          setError("未連接 Supabase，請使用下方網址輸入");
-        } else {
-          setError(data.error ?? "上傳失敗");
-        }
+      // 超過 4MB 自動改走 signed URL 直傳，繞過 Vercel 的請求上限。
+      let data: { url: string; path?: string };
+      try {
+        data = await uploadImage(file, { bucket, folder: uploadFolder });
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "上傳失敗");
         return;
       }
 

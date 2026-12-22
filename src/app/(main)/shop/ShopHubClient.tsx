@@ -16,6 +16,7 @@ import { ShopInspirationWall } from "@/components/shop/ShopInspirationWall";
 import { ShopAiRecipeAssistant } from "@/components/shop/ShopAiRecipeAssistant";
 import { ShopOrderingInfo } from "@/components/shop/ShopOrderingInfo";
 import { ShopCorporateInquiry } from "@/components/shop/ShopCorporateInquiry";
+import { AI_ASSISTANT_VISIBLE } from "@/lib/features/ai-visibility";
 import {
   DEFAULT_SHOP_PAGE_SETTINGS,
   type ShopPageSettings,
@@ -99,7 +100,7 @@ function renderSection(id: ShopLayoutSectionId, blocks: ProductBlocks) {
         </Suspense>
       );
     case "ai-assistant":
-      return <ShopAiRecipeAssistant key={id} />;
+      return AI_ASSISTANT_VISIBLE ? <ShopAiRecipeAssistant key={id} /> : null;
     case "info-banners":
       return (
         <div key={id} className="contents">

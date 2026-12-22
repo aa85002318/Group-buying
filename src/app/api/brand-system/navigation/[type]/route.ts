@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/config";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { filterConsumerAiLinks } from "@/lib/features/ai-visibility";
 
 const DEFAULT_BOTTOM = [
   { id: "b1", label: "首頁", iconKey: "home", href: "/", sortOrder: 10 },
@@ -10,6 +11,13 @@ const DEFAULT_BOTTOM = [
   { id: "b5", label: "我的", iconKey: "account", href: "/profile", sortOrder: 50 },
 ];
 
+/** AI 小幫手關閉時，不論資料來自 CMS 還是預設值，都不送出它的入口。 */
+function hideAi<T extends { href?: string; label?: string; id?: string }>(
+  items: readonly T[]
+): T[] {
+  return filterConsumerAiLinks(items);
+}
+
 export async function GET(
   _request: Request,
   context: { params: Promise<{ type: string }> }
@@ -18,7 +26,7 @@ export async function GET(
 
   if (!isSupabaseConfigured()) {
     return NextResponse.json({
-      items: type === "bottom" ? DEFAULT_BOTTOM : [],
+      items: type === "bottom" ? hideAi(DEFAULT_BOTTOM) : [],
       source: "fallback",
     });
   }
@@ -47,13 +55,13 @@ export async function GET(
     }));
 
     if (!items.length && type === "bottom") {
-      return NextResponse.json({ items: DEFAULT_BOTTOM, source: "fallback" });
+      return NextResponse.json({ items: hideAi(DEFAULT_BOTTOM), source: "fallback" });
     }
 
-    return NextResponse.json({ items, source: "cms" });
+    return NextResponse.json({ items: hideAi(items), source: "cms" });
   } catch {
     return NextResponse.json({
-      items: type === "bottom" ? DEFAULT_BOTTOM : [],
+      items: type === "bottom" ? hideAi(DEFAULT_BOTTOM) : [],
       source: "fallback",
     });
   }
